@@ -1,0 +1,45 @@
+name: EPS Sheets integration test
+on:
+  workflow_dispatch:
+    inputs:
+      write_to_sheets:
+        description: "Append raw snapshot (only after data-use and credential approval)"
+        type: boolean
+        default: false
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: eps-sheets-writer
+  cancel-in-progress: false
+jobs:
+  collect_and_validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: python -m pip install -r eps_pilot/full_requirements.txt -r eps_pilot/sheets_requirements.txt
+      - name: Offline checks
+        run: python eps_pilot/collect_full.py --self-test
+      - name: Collect EPS
+        run: python eps_pilot/collect_full.py
+      - name: Validate import payload (no write)
+        run: python eps_pilot/sheets_import.py
+      - name: Append raw snapshot
+        if: inputs.write_to_sheets
+        env:
+          EPS_DATA_USE_APPROVED: ${{ vars.EPS_DATA_USE_APPROVED }}
+          EPS_SHEETS_SERVICE_ACCOUNT_JSON: ${{ secrets.EPS_SHEETS_SERVICE_ACCOUNT_JSON }}
+        run: python eps_pilot/sheets_import.py --write
+      - name: Save diagnostic output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eps-sheets-test-result
+          path: eps_pilot/full_output/
+          retention-days: 7
+          if-no-files-found: warn
