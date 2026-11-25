@@ -6,6 +6,7 @@ Outputs (data/):
   latest/eps_trend.csv    Yahoo EPS Trend (current / 7d / 30d / 60d / 90d ago) per period
   latest/eps_revisions.csv  up/down revision counts (7d / 30d) per period
   latest/prices.csv       1y daily OHLCV, long format (ticker,date,open,high,low,close,volume)
+  latest/fiscal.csv       fiscal-year ends (FY-rollover checks), forward/trailing P/E, forward EPS, target, short %
   latest/meta.json        cutoff date, run time, coverage, failed tickers
   history/<cutoff>/...    dated copy of eps_trend + technicals (weekly comparisons, FY-rollover checks)
 
@@ -62,8 +63,14 @@ for t in TICKERS + BENCH:
 prices = pd.concat(frames, ignore_index=True)
 prices["date"] = pd.to_datetime(prices["date"]).dt.date
 
-# Cutoff = latest session present for the benchmark (last completed US session)
+# Cutoff = latest COMPLETED US session. If the job runs while the US market is open
+# (manual/push runs), today's partial bar is dropped so every metric uses a finished session.
+from zoneinfo import ZoneInfo
+now_et = dt.datetime.now(ZoneInfo("America/New_York"))
 cutoff = prices.loc[prices.ticker == "QQQ", "date"].max()
+if cutoff == now_et.date() and (now_et.hour, now_et.minute) < (16, 15):
+    prices = prices[prices.date < cutoff]
+    cutoff = prices.loc[prices.ticker == "QQQ", "date"].max()
 
 
 # ---------------- 2) Technicals at the SAME cutoff ----------------
@@ -146,6 +153,24 @@ for t in TICKERS:
         pass
     time.sleep(0.6)  # be polite to Yahoo
 
+# Fiscal calendar per ticker (for FY-rollover detection downstream)
+fis_rows = []
+for t in TICKERS:
+    try:
+        inf = retry(lambda: yf.Ticker(t).info, tries=2)
+        conv = lambda x: str(dt.datetime.fromtimestamp(x, dt.timezone.utc).date()) if isinstance(x, (int, float)) else None
+        fis_rows.append({"ticker": t, "lastFiscalYearEnd": conv(inf.get("lastFiscalYearEnd")),
+                         "nextFiscalYearEnd": conv(inf.get("nextFiscalYearEnd")),
+                         "mostRecentQuarter": conv(inf.get("mostRecentQuarter")),
+                         "forwardPE": inf.get("forwardPE"), "trailingPE": inf.get("trailingPE"),
+                         "forwardEps": inf.get("forwardEps"), "targetMeanPrice": inf.get("targetMeanPrice"),
+                         "shortPercentOfFloat": inf.get("shortPercentOfFloat"),
+                         "recommendationKey": inf.get("recommendationKey")})
+    except Exception:
+        fis_rows.append({"ticker": t})
+    time.sleep(0.4)
+fiscal = pd.DataFrame(fis_rows)
+
 eps_trend = pd.concat(trend_rows, ignore_index=True) if trend_rows else pd.DataFrame()
 eps_rev = pd.concat(rev_rows, ignore_index=True) if rev_rows else pd.DataFrame()
 for df_ in (eps_trend, eps_rev):
@@ -157,6 +182,7 @@ prices[prices.date > (pd.Timestamp(cutoff) - pd.DateOffset(months=15)).date()].t
 tech.to_csv(f"{OUT}/technicals.csv", index=False)
 eps_trend.to_csv(f"{OUT}/eps_trend.csv", index=False)
 eps_rev.to_csv(f"{OUT}/eps_revisions.csv", index=False)
+fiscal.to_csv(f"{OUT}/fiscal.csv", index=False)
 
 meta = {
     "cutoff": str(cutoff),
@@ -175,6 +201,7 @@ os.makedirs(hist, exist_ok=True)
 tech.to_csv(f"{hist}/technicals.csv", index=False)
 eps_trend.to_csv(f"{hist}/eps_trend.csv", index=False)
 eps_rev.to_csv(f"{hist}/eps_revisions.csv", index=False)
+fiscal.to_csv(f"{hist}/fiscal.csv", index=False)
 
 print(json.dumps(meta, indent=2))
 # Fail the job (so GitHub emails you) only if the pipeline is mostly broken
