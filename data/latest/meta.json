@@ -1,12 +1,11 @@
 {
-  "cutoff": "2026-11-24",
-  "run_utc": "2026-11-25T15:17:01+00:00",
+  "cutoff": "2026-11-25",
+  "run_utc": "2026-11-25T23:23:07+00:00",
   "universe": 63,
-  "price_coverage": 0.968,
+  "price_coverage": 0.984,
   "eps_coverage": 1.0,
   "price_missing": [
-    "CRDO",
-    "SNDK"
+    "BESI.AS"
   ],
   "eps_missing": [],
   "yfinance": "1.8.0"
