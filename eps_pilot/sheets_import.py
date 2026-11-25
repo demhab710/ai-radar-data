@@ -73,24 +73,22 @@ def prepare(folder, batch):
            "Raw candidates only; no score promotion."]
     return result, log
 
-def live_append(rows, log):
-    if os.environ.get("EPS_DATA_USE_APPROVED") != "YES":
-        raise RuntimeError("Data usage approval is not configured")
-    from google.oauth2 import service_account
+def sheets_client():
+    from google.oauth2.credentials import Credentials
     from google.auth.transport.requests import AuthorizedSession
-    secret = os.environ.get("EPS_SHEETS_SERVICE_ACCOUNT_JSON")
-    if not secret:
-        raise RuntimeError("Google Sheets credential is not configured")
-    creds = service_account.Credentials.from_service_account_info(json.loads(secret), scopes=[SCOPE])
-    session = AuthorizedSession(creds)
+    token = os.environ.get("EPS_SHEETS_ACCESS_TOKEN")
+    if not token:
+        raise RuntimeError("Short-lived Sheets access token is missing")
+    session = AuthorizedSession(Credentials(token=token))
     root = "https://sheets.googleapis.com/v4/spreadsheets/" + SPREADSHEET_ID
     def request(method, suffix, **kwargs):
         response = session.request(method, root + suffix, timeout=90, **kwargs)
         if not response.ok:
             raise RuntimeError("Sheets API request failed: HTTP " + str(response.status_code))
         return response.json()
-    meta = request("GET", "", params={"fields":"sheets(properties(sheetId,title)" + ")"})
-    ids = {s["properties"]["title"]:s["properties"]["sheetId"] for s in meta["sheets"]}
+    return request
+
+def read_schema(request):
     data = request("GET", "/values:batchGet", params=[
         ("ranges", "EPS_RAW_SNAPSHOTS!A1:AD1"),
         ("ranges", "EPS_RAW_SNAPSHOTS!AD2:AD"),
@@ -99,6 +97,25 @@ def live_append(rows, log):
         ("valueRenderOption", "UNFORMATTED_VALUE")])["valueRanges"]
     if data[0].get("values", [[]])[0] != HEAD or data[2].get("values", [[]])[0] != LOG:
         raise RuntimeError("Destination schema mismatch; no writes performed")
+    return data
+
+def check_connection():
+    data = read_schema(sheets_client())
+    count = sum(bool(r and r[0]) for r in data[1].get("values", []))
+    batches = sum(bool(r and r[0]) for r in data[3].get("values", []))
+    msg = f"OIDC Sheets read test: SUCCESS; schema matches; snapshot keys: {count}; import batches: {batches}; writes: 0."
+    print(msg)
+    if os.environ.get("GITHUB_STEP_SUMMARY"):
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+            f.write(msg + "\n")
+
+def live_append(rows, log):
+    if os.environ.get("EPS_DATA_USE_APPROVED") != "YES":
+        raise RuntimeError("Data usage approval is not configured")
+    request = sheets_client()
+    meta = request("GET", "", params={"fields":"sheets(properties(sheetId,title))"})
+    ids = {s["properties"]["title"]:s["properties"]["sheetId"] for s in meta["sheets"]}
+    data = read_schema(request)
     old_keys = {r[0] for r in data[1].get("values", []) if r}
     old_batches = {r[0] for r in data[3].get("values", []) if r}
     keys = {r[-1] for r in rows}
@@ -120,7 +137,13 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--folder", type=Path, default=Path("eps_pilot/full_output"))
     parser.add_argument("--write", action="store_true")
+    parser.add_argument("--check-connection", action="store_true")
     args = parser.parse_args()
+    if args.check_connection:
+        if args.write:
+            parser.error("Choose connection check or write, not both")
+        check_connection()
+        return
     batch = "GH_" + os.environ.get("GITHUB_RUN_ID", "LOCAL_DRY_RUN")
     rows, log = prepare(args.folder, batch)
     print("Validated import payload:", len(rows), "rows, score eligible 0.")
