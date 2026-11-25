@@ -3,12 +3,13 @@ on:
   workflow_dispatch:
     inputs:
       write_to_sheets:
-        description: "Append raw snapshot (only after data-use and credential approval)"
+        description: "Append EPS data (only after data-use approval); unchecked = read-only connection test"
         type: boolean
         default: false
         required: true
 permissions:
   contents: read
+  id-token: write
 concurrency:
   group: eps-sheets-writer
   cancel-in-progress: false
@@ -21,22 +22,44 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install dependencies
-        run: python -m pip install -r eps_pilot/full_requirements.txt -r eps_pilot/sheets_requirements.txt
-      - name: Offline checks
-        run: python eps_pilot/collect_full.py --self-test
+      - name: Install Sheets dependencies
+        run: python -m pip install -r eps_pilot/sheets_requirements.txt
+      - name: Check data-use approval before collecting
+        if: inputs.write_to_sheets
+        env:
+          EPS_DATA_USE_APPROVED: ${{ vars.EPS_DATA_USE_APPROVED }}
+        run: test "$EPS_DATA_USE_APPROVED" = YES
+      - name: Install EPS dependencies
+        if: inputs.write_to_sheets
+        run: python -m pip install -r eps_pilot/full_requirements.txt
       - name: Collect EPS
-        run: python eps_pilot/collect_full.py
-      - name: Validate import payload (no write)
-        run: python eps_pilot/sheets_import.py
+        if: inputs.write_to_sheets
+        run: |
+          python eps_pilot/collect_full.py --self-test
+          python eps_pilot/collect_full.py
+          python eps_pilot/sheets_import.py
+      - name: Google Cloud keyless authentication
+        id: auth
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: projects/823644229418/locations/global/workloadIdentityPools/github-eps-pool/providers/github
+          service_account: ai-radar-eps@ai-radar-eps-engine.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_scopes: ${{ inputs.write_to_sheets && 'https://www.googleapis.com/auth/spreadsheets' || 'https://www.googleapis.com/auth/spreadsheets.readonly' }}
+          create_credentials_file: false
+          export_environment_variables: false
+      - name: Test Sheets read access (no writes)
+        env:
+          EPS_SHEETS_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: python eps_pilot/sheets_import.py --check-connection
       - name: Append raw snapshot
         if: inputs.write_to_sheets
         env:
           EPS_DATA_USE_APPROVED: ${{ vars.EPS_DATA_USE_APPROVED }}
-          EPS_SHEETS_SERVICE_ACCOUNT_JSON: ${{ secrets.EPS_SHEETS_SERVICE_ACCOUNT_JSON }}
+          EPS_SHEETS_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
         run: python eps_pilot/sheets_import.py --write
-      - name: Save diagnostic output
-        if: always()
+      - name: Save EPS diagnostics
+        if: always() && inputs.write_to_sheets
         uses: actions/upload-artifact@v4
         with:
           name: eps-sheets-test-result
