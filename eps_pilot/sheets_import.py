@@ -109,6 +109,28 @@ def check_connection():
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
             f.write(msg + "\n")
 
+def check_write_probe():
+    from datetime import timezone
+    request = sheets_client()
+    read_schema(request)
+    run_id = os.environ.get("GITHUB_RUN_ID")
+    if not run_id or not run_id.isdigit():
+        raise RuntimeError("Write probe must run in GitHub Actions")
+    dest = "/values/EPS_CONNECTION_TEST!A2:D2"
+    header = request("GET", "/values/EPS_CONNECTION_TEST!A1:D1").get("values", [])
+    if header != [["run_id", "observed_at_utc", "test_type", "result"]]:
+        raise RuntimeError("Test tab schema mismatch; no writes performed")
+    row = [run_id, datetime.now(timezone.utc).isoformat(), "SYNTHETIC_WRITE_PROBE", "OK"]
+    request("PUT", dest, params={"valueInputOption": "RAW"}, json={"values": [row]})
+    check = request("GET", dest, params={"valueRenderOption": "UNFORMATTED_VALUE"}).get("values")
+    if check != [row]:
+        raise RuntimeError("Write probe readback mismatch")
+    msg = "OIDC Sheets synthetic write test: SUCCESS; readback matches; production EPS rows written: 0."
+    print(msg)
+    if os.environ.get("GITHUB_STEP_SUMMARY"):
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+            f.write(msg + "\n")
+
 def live_append(rows, log):
     if os.environ.get("EPS_DATA_USE_APPROVED") != "YES":
         raise RuntimeError("Data usage approval is not configured")
@@ -138,7 +160,13 @@ def main():
     parser.add_argument("--folder", type=Path, default=Path("eps_pilot/full_output"))
     parser.add_argument("--write", action="store_true")
     parser.add_argument("--check-connection", action="store_true")
+    parser.add_argument("--write-probe", action="store_true")
     args = parser.parse_args()
+    if args.write_probe:
+        if args.write or args.check_connection:
+            parser.error("Choose one test mode")
+        check_write_probe()
+        return
     if args.check_connection:
         if args.write:
             parser.error("Choose connection check or write, not both")
