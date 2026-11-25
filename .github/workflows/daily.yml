@@ -5,6 +5,11 @@ on:
     # 22:30 UTC, Mon–Fri: ~1.5h after the US close (21:00 UTC in winter, 20:00 UTC in summer)
     - cron: "30 22 * * 1-5"
   workflow_dispatch: {}   # "Run workflow" button for a manual run
+  push:                   # also run when the pipeline code itself changes
+    branches: [main]
+    paths:
+      - "scripts/**"
+      - ".github/workflows/**"
 
 permissions:
   contents: write
