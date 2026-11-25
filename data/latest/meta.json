@@ -1,0 +1,10 @@
+{
+  "cutoff": "2026-11-24",
+  "run_utc": "2026-11-25T13:34:19+00:00",
+  "universe": 63,
+  "price_coverage": 1.0,
+  "eps_coverage": 1.0,
+  "price_missing": [],
+  "eps_missing": [],
+  "yfinance": "1.8.0"
+}
