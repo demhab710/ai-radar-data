@@ -90,7 +90,7 @@ def ret(s: pd.Series, n: int) -> float:
 bench_close = {b: prices[prices.ticker == b].set_index("date")["close"] for b in BENCH}
 rows, failed = [], []
 for t in TICKERS:
-    s = prices[(prices.ticker == t) & (prices.date <= cutoff)].set_index("date")
+    s = prices[(prices.ticker == t) & (prices.date <= cutoff)].dropna(subset=["close"]).set_index("date")
     if s.empty or s.index.max() != cutoff:
         failed.append(t)  # no bar for the cutoff session -> N/A (never forward-filled)
         rows.append({"ticker": t, "group": GROUP[t], "cutoff": cutoff})
