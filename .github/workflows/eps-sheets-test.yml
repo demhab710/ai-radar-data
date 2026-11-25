@@ -2,6 +2,11 @@ name: EPS Sheets integration test
 on:
   workflow_dispatch:
     inputs:
+      synthetic_write_test:
+        description: "Write a synthetic connectivity marker only (no market data)"
+        type: boolean
+        default: false
+        required: true
       write_to_sheets:
         description: "Append EPS data (only after data-use approval); unchecked = read-only connection test"
         type: boolean
@@ -24,6 +29,9 @@ jobs:
           python-version: '3.12'
       - name: Install Sheets dependencies
         run: python -m pip install -r eps_pilot/sheets_requirements.txt
+      - name: Check test mode
+        if: inputs.synthetic_write_test && inputs.write_to_sheets
+        run: exit 1
       - name: Check data-use approval before collecting
         if: inputs.write_to_sheets
         env:
@@ -45,13 +53,18 @@ jobs:
           workload_identity_provider: projects/823644229418/locations/global/workloadIdentityPools/github-eps-pool/providers/github
           service_account: ai-radar-eps@ai-radar-eps-engine.iam.gserviceaccount.com
           token_format: access_token
-          access_token_scopes: ${{ inputs.write_to_sheets && 'https://www.googleapis.com/auth/spreadsheets' || 'https://www.googleapis.com/auth/spreadsheets.readonly' }}
+          access_token_scopes: ${{ (inputs.write_to_sheets || inputs.synthetic_write_test) && 'https://www.googleapis.com/auth/spreadsheets' || 'https://www.googleapis.com/auth/spreadsheets.readonly' }}
           create_credentials_file: false
           export_environment_variables: false
       - name: Test Sheets read access (no writes)
         env:
           EPS_SHEETS_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
         run: python eps_pilot/sheets_import.py --check-connection
+      - name: Synthetic write and readback
+        if: inputs.synthetic_write_test && !inputs.write_to_sheets
+        env:
+          EPS_SHEETS_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: python eps_pilot/sheets_import.py --write-probe
       - name: Append raw snapshot
         if: inputs.write_to_sheets
         env:
