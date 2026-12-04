@@ -1,11 +1,10 @@
 {
-  "cutoff": "2026-12-02",
-  "run_utc": "2026-12-03T00:27:46+00:00",
+  "cutoff": "2026-12-03",
+  "run_utc": "2026-12-04T00:17:26+00:00",
   "universe": 63,
-  "price_coverage": 0.968,
+  "price_coverage": 0.984,
   "eps_coverage": 1.0,
   "price_missing": [
-    "ASML",
     "BESI.AS"
   ],
   "eps_missing": [],
