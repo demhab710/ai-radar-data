@@ -18,12 +18,12 @@ import pandas as pd
 import yfinance as yf
 
 UNIVERSE = {
-    "Compute": "NVDA AMD AVGO MRVL TSM ARM ALAB CRDO MPWR",
+    "Compute": "NVDA AMD AVGO MRVL TSM ARM ALAB CRDO MPWR INTC",
     "Memory/Storage": "MU SNDK WDC STX",
-    "Semicap": "ASML LRCX AMAT KLAC TER AMKR BESI.AS",
+    "Semicap": "ASML LRCX AMAT KLAC TER AMKR BESI.AS FORM",
     "Networking/Optical": "ANET CIEN LITE COHR AAOI FN CLS MTSI APH",
     "Servers": "DELL SMCI HPE",
-    "Power/Cooling": "VRT ETN GEV PWR NVT MOD HUBB",
+    "Power/Cooling": "VRT ETN GEV PWR NVT MOD HUBB STRL",
     "Power Gen": "CEG VST TLN BE OKLO NRG",
     "Neocloud/DC": "CRWV NBIS ORCL IREN CIFR APLD WULF CORZ",
     "Hyperscaler": "MSFT GOOGL AMZN META",
