@@ -35,6 +35,10 @@ MPWR,0q,10,10,0,0,USD,normalized,2026-12-07
 MPWR,+1q,9,9,0,0,USD,normalized,2026-12-07
 MPWR,0y,10,10,0,0,USD,normalized,2026-12-07
 MPWR,+1y,10,10,0,0,USD,normalized,2026-12-07
+INTC,0q,0,0,32,33,USD,normalized,2026-12-07
+INTC,+1q,1,1,29,31,USD,normalized,2026-12-07
+INTC,0y,0,6,30,1,USD,normalized,2026-12-07
+INTC,+1y,0,2,38,2,USD,normalized,2026-12-07
 MU,0q,2,2,0,0,USD,normalized,2026-12-07
 MU,+1q,1,1,1,1,USD,normalized,2026-12-07
 MU,0y,1,1,2,2,USD,normalized,2026-12-07
@@ -79,6 +83,10 @@ BESI.AS,0q,1,2,3,4,EUR,normalized,2026-12-07
 BESI.AS,+1q,3,3,1,1,EUR,normalized,2026-12-07
 BESI.AS,0y,2,11,7,3,EUR,normalized,2026-12-07
 BESI.AS,+1y,2,8,10,3,EUR,normalized,2026-12-07
+FORM,0q,7,6,0,0,USD,normalized,2026-12-07
+FORM,+1q,4,4,1,1,USD,normalized,2026-12-07
+FORM,0y,8,7,0,0,USD,normalized,2026-12-07
+FORM,+1y,8,7,0,0,USD,normalized,2026-12-07
 ANET,0q,22,22,0,0,USD,normalized,2026-12-07
 ANET,+1q,18,18,0,0,USD,normalized,2026-12-07
 ANET,0y,1,26,0,0,USD,normalized,2026-12-07
@@ -155,6 +163,10 @@ HUBB,0q,1,3,10,0,USD,normalized,2026-12-07
 HUBB,+1q,1,3,1,3,USD,normalized,2026-12-07
 HUBB,0y,1,11,1,0,USD,normalized,2026-12-07
 HUBB,+1y,1,8,5,0,USD,normalized,2026-12-07
+STRL,0q,5,5,0,0,USD,normalized,2026-12-07
+STRL,+1q,4,4,0,0,USD,normalized,2026-12-07
+STRL,0y,6,6,0,0,USD,normalized,2026-12-07
+STRL,+1y,6,7,0,0,USD,normalized,2026-12-07
 CEG,0q,0,0,8,1,USD,normalized,2026-12-07
 CEG,+1q,2,6,2,1,USD,normalized,2026-12-07
 CEG,0y,2,14,0,0,USD,normalized,2026-12-07
