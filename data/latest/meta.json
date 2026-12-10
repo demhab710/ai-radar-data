@@ -1,11 +1,12 @@
 {
-  "cutoff": "2026-12-09",
-  "run_utc": "2026-12-09T23:37:09+00:00",
+  "cutoff": "2026-12-10",
+  "run_utc": "2026-12-10T23:46:59+00:00",
   "universe": 66,
-  "price_coverage": 0.985,
+  "price_coverage": 0.97,
   "eps_coverage": 1.0,
   "price_missing": [
-    "BESI.AS"
+    "BESI.AS",
+    "APH"
   ],
   "eps_missing": [],
   "yfinance": "1.8.0"
