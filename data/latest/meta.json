@@ -1,11 +1,12 @@
 {
-  "cutoff": "2026-12-14",
-  "run_utc": "2026-12-14T23:45:43+00:00",
+  "cutoff": "2026-12-15",
+  "run_utc": "2026-12-15T23:46:56+00:00",
   "universe": 66,
-  "price_coverage": 0.985,
+  "price_coverage": 0.97,
   "eps_coverage": 1.0,
   "price_missing": [
-    "BESI.AS"
+    "BESI.AS",
+    "CRWV"
   ],
   "eps_missing": [],
   "yfinance": "1.8.0"
