@@ -1,6 +1,6 @@
 {
-  "cutoff": "2026-12-24",
-  "run_utc": "2026-12-25T23:01:42+00:00",
+  "cutoff": "2026-12-28",
+  "run_utc": "2026-12-29T04:22:39+00:00",
   "universe": 66,
   "price_coverage": 1.0,
   "eps_coverage": 1.0,
