@@ -1,0 +1,48 @@
+name: Swing universe daily data
+
+on:
+  schedule:
+    # 23:10 UTC, Mon-Fri: after the AI Radar job (22:30 UTC)
+    - cron: "10 23 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      full:
+        description: "Rewrite the 6-year history file"
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths:
+      - "swing/**"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: swing-data
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install "yfinance>=0.2.50" pandas numpy
+      - name: Fetch data
+        run: python swing/fetch_swing.py ${{ inputs.full && '--full' || '' }}
+      - name: Commit
+        run: |
+          git config user.name "radar-bot"
+          git config user.email "radar-bot@users.noreply.github.com"
+          git add data/swing
+          git diff --cached --quiet && exit 0
+          git commit -m "swing data: $(jq -r .cutoff data/swing/meta.json)"
+          for i in 1 2 3; do
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            sleep 10
+          done
+          exit 1
